@@ -1,0 +1,29 @@
+name: install-game-files
+on:
+  push:
+    paths: ['.github/workflows/install-game.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download web build
+        run: |
+          PAGE=https://tmpfiles.org/dl/wEAq1v6wZt5h/web-site.zip
+          URL=$(curl -sSL "$PAGE" | grep -o 'https://tmpfiles.org/dl/[0-9]*\.[0-9a-f]*/wEAq1v6wZt5h/web-site.zip' | head -1)
+          [ -n "$URL" ] || URL="$PAGE"
+          curl -sSL -o /tmp/site.zip "$URL"
+          echo "f039c3e2c11823af3865e785312e97fd  /tmp/site.zip" | md5sum -c -
+      - name: Replace files and commit
+        run: |
+          git rm -q --ignore-unmatch split-loader.js pck.b64.*.txt wasm.b64.*.txt || true
+          unzip -o -q /tmp/site.zip -d .
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Install full web build of the game"
+          git push
